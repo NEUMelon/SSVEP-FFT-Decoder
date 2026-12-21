@@ -40,6 +40,27 @@ assert(isequal(round(L.calibration.MeanPct',2),[86.92 90.67 92.67 93.42 94.17]))
 assert(isequal(L.chronological.HitsOf120',[94 108 110]));
 assert(isequal(L.target.HitsOf6([13 14 15])',[6 3 2]));
 fprintf('PASS   Timing offsets, window length, calibration and per-target counts\n');
+% The post-presentation study is separate from the original single-trial API.
+[F,J,Q] = phase_alignment_check();
+assert(isequal(F.Shift_ms',-16:4:16) && height(Q)==9*240);
+assert(isequal(F.Original(F.Shift_ms>=0 & F.Shift_ms<=12),L.timing{1:4,3}));
+assert(isequal(F.Amp(F.Shift_ms>=0 & F.Shift_ms<=12),L.timing{1:4,5}));
+assert(isequal(F.Single',[209 217 217 217 218 220 219 216 198]));
+assert(isequal(F.Shared',[215 224 225 226 226 226 226 225 215]));
+assert(isequal(F.Adaptive',[215 224 225 226 225 225 226 225 215]));
+assert(all(abs(Q.OriginalHz(Q.Shift_ms==0)-A.PredHz)<1e-7));
+assert(isequal(Q.UseShared,Q.Ratio>=Q.Cutoff));
+expect=Q.SingleHz;
+expect(logical(Q.UseShared))=Q.SharedHz(logical(Q.UseShared));
+assert(isequal(Q.AdaptiveHz,expect));
+for k=1:height(F)
+    q=Q(Q.Shift_ms==F.Shift_ms(k),:);
+    assert(isequal(sum(q{:,4:9}==q.TrueHz,1),F{k,2:7}));
+end
+assert(height(J)==300 && isequal(J.MaxJitter_ms,repelem([4;8;12],100)));
+assert(isequal(sum(reshape(J.Adaptive,100,3)),[21799 21789 21763]));
+assert(all(J.UseShared(J.MaxJitter_ms>=8)==0));
+fprintf('PASS   Phase compensation, 2160 trial predictions and 300 jitter runs\n');
 % Give the single-trial API a raw waveform and the held-out fold's references.
 base = fileparts(mfilename('fullpath'));
 D = load(fullfile(base,'data','S1.mat'),'data');
