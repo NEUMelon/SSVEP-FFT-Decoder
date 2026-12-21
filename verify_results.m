@@ -27,6 +27,19 @@ assert(mean(checks.permutationHits)/240<0.05, ...
 assert(isequal(W.Correct(W.Offset_ms==0 & W.Window_s>=1)',[91 150 191 220 226]));
 assert(nnz(R.byChannel.GainCount>0)==63 && ...
     R.byChannel.Channel(R.byChannel.GainCount<0)=="Cz");
+% Sensitivity tests use the same fold definitions as the main experiment.
+L = audit_limits();
+assert(isequal(L.pred,R.cv.pred(:,:,6)));
+assert(isequal(L.timing{:,:}, ...
+    [5 0 226 226 214;5 4 213 224 214;5 8 156 225 214;5 12 66 223 215; ...
+     4 0 220 220 197;4 4 208 220 198;4 8 146 220 197;4 12 54 220 196]));
+assert(isequal(L.window.FilterWhole,W.Correct(W.Offset_ms==0 & W.Window_s>=1)));
+assert(isequal(L.window.FilterCrop',[91 150 194 220 224]));
+assert(isequal(L.calibration.Splits',[30 60 60 30 6]));
+assert(isequal(round(L.calibration.MeanPct',2),[86.92 90.67 92.67 93.42 94.17]));
+assert(isequal(L.chronological.HitsOf120',[94 108 110]));
+assert(isequal(L.target.HitsOf6([13 14 15])',[6 3 2]));
+fprintf('PASS   Timing offsets, window length, calibration and per-target counts\n');
 % Give the single-trial API a raw waveform and the held-out fold's references.
 base = fileparts(mfilename('fullpath'));
 D = load(fullfile(base,'data','S1.mat'),'data');
